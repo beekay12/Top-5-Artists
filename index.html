@@ -202,23 +202,28 @@
     padding:0;
     max-width:640px;
   }
-  .track-list li{
+  .track-list li{ border-bottom:1px solid var(--faint); }
+  .track-link{
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:16px;
     padding:clamp(8px,1.6vh,13px) 0;
-    border-bottom:1px solid var(--faint);
-    transition:background-color .2s ease, transform .2s ease;
+    color:inherit;
+    text-decoration:none;
+    cursor:pointer;
+    transition:background-color .2s ease;
   }
-  .track-list li:hover{
-    transform:translateX(6px);
+  .track-link:is(:hover,:focus-visible){
+    background-color:color-mix(in srgb,var(--accent) 6%,transparent);
   }
-  .track-list li:hover .t-title{
-    color:var(--paper);
+  .track-link:is(:hover,:focus-visible) .t-time{ color:var(--paper); }
+  .track-link:focus-visible{
+    outline:1px solid var(--accent);
+    outline-offset:-1px;
   }
-  .track-list li:hover .t-time{
-    color:var(--paper);
+  @media (prefers-reduced-motion:reduce){
+    .track-link{ transition:none; }
   }
   .track-list li:last-child{ border-bottom:0; }
 
@@ -248,28 +253,76 @@
     transition:color .2s ease;
   }
 
-  .hint{
-    position:fixed;
-    bottom:clamp(10px,2vh,18px);
-    right:var(--pad-x);
-    font-size:11px;
+  .row-head::after{
+    content:"";
+    flex:0 0 14px;
+    height:14px;
+    margin-left:auto;
     color:var(--muted);
-    letter-spacing:.02em;
-    z-index:6;
-    transition:opacity .5s ease;
+    background:linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,
+               linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;
+    transition:color .25s ease, background-size .25s ease;
   }
-  .hint.gone{ opacity:0; pointer-events:none; }
-
+  .row-head:is(:hover,:focus-visible)::after,
+  .row.active .row-head::after{ color:var(--accent); }
+  .row.active .row-head::after{ background-size:100% 1.5px, 1.5px 0; }
+  .row::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:var(--accent);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  .row.active::before{ opacity:.055; }
+  .row:not(.active) .row-body{ visibility:hidden; }
+  .chart{ overflow-y:auto; }
+  .row.active{ min-height:calc(var(--head-h) + 155px); }
+  @media (max-height:760px){
+    .chart.has-active .row.active{ flex:1 0 auto; }
+    .row.active .row-body{ flex:none; overflow:visible; }
+    .avatar{ max-width:calc(var(--head-h) - 10px); max-height:calc(var(--head-h) - 10px); }
+    .artist-name{ font-size:clamp(21px,4vw,34px); }
+    .row-body{ overscroll-behavior:auto; }
+  }
   @media (max-width:640px){
     :root{ --head-h:clamp(58px, 14vh, 96px); }
     .artist-genre{ display:none; }
+    .t-title{ white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
+    .row-head{ gap:clamp(8px,3vw,14px); }
     .ghost-num{ font-size:clamp(46px,22vw,110px); right:8vw; }
     .row.active .artist-genre{ display:block; }
   }
 
   @media (prefers-reduced-motion:reduce){
-    .row, .row-body, .artist-name, .track-list li{ transition:none !important; }
+    .row, .row::before, .row-head::after, .row-body, .artist-name, .track-list li{ transition:none !important; }
   }
+
+  .motion .row, .motion .row-body{ transition:none; }
+  @media (prefers-reduced-motion:reduce){
+    .avatar, .ghost-num, .rank, .t-num, .t-title, .t-time{ transition:none; }
+  }
+
+  #confirm-track{
+    --shade:1;
+    width:min(360px,92vw); padding:0; border:1px solid var(--faint);
+    border-radius:0; color:var(--paper); background:var(--bg-alt);
+    max-height:90dvh; overflow:auto; box-shadow:0 18px 64px #0007;
+  }
+  #confirm-track::backdrop{background:rgba(4,6,10,.72);opacity:var(--shade,1);}
+  .choice{padding:24px;}
+  .choice h2{font:500 26px/1.15 Fraunces,serif; margin:8px 0 20px;}
+  #performer{font-size:14px; margin:0; color:var(--accent);}
+  .choice a,.choice button{
+    display:block; text-align:center; font:500 14px/20px 'Public Sans',sans-serif;
+    padding:12px; border:0; cursor:pointer; border-radius:0; text-decoration:none;
+    background:none; color:var(--paper); width:100%;
+  }
+  #launch{background:#cbd5e1;color:var(--bg);}
+  #cancel{border:1px solid #ffffff26;}
+  .choice :is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:-3px;}
+  .choice :is(#web,#cancel):hover{background:var(--faint);}
 </style>
 </head>
 <body>
@@ -285,7 +338,7 @@
     <span class="ghost-num">01</span>
     <button class="row-head" aria-expanded="false" aria-controls="body-1">
       <span class="rank">01</span>
-      <span class="avatar" style="background-image:url('images/yeat.jpeg')"></span>
+      <span class="avatar" style="background-image:url('images/yeat.webp')"></span>
       <span class="artist-info">
         <h2 class="artist-name">Yeat</h2>
         <span class="artist-genre">Hip-Hop</span>
@@ -293,11 +346,11 @@
     </button>
     <div class="row-body" id="body-1">
       <ol class="track-list">
-        <li><span class="t-num">1</span><span class="t-title">Nun id change</span><span class="t-time">3:31</span></li>
-        <li><span class="t-num">2</span><span class="t-title">Holy 1</span><span class="t-time">3:21</span></li>
-        <li><span class="t-num">3</span><span class="t-title">Krank</span><span class="t-time">2:55</span></li>
-        <li><span class="t-num">4</span><span class="t-title">Killin ëm</span><span class="t-time">2:52</span></li>
-        <li><span class="t-num">5</span><span class="t-title">COMË N GO</span><span class="t-time">3:18</span></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/00zk0uua6s2ifh0Nc3ppfW" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">1</span><span class="t-title">Nun id change</span><span class="t-time">3:31</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/64DMD3OKUognShFuYJ5xMY" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">2</span><span class="t-title">Holy 1</span><span class="t-time">3:21</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/2l7BqwCthygu2QRgcrl3hv" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">3</span><span class="t-title">Krank</span><span class="t-time">2:55</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/2FpFkLQGFeg6pwPh8lO6U4" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">4</span><span class="t-title">Killin ëm</span><span class="t-time">2:52</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/2mNGL7mZILSqZHxGboJaO9" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">5</span><span class="t-title">COMË N GO</span><span class="t-time">3:18</span></a></li>
       </ol>
     </div>
   </div>
@@ -306,7 +359,7 @@
     <span class="ghost-num">02</span>
     <button class="row-head" aria-expanded="false" aria-controls="body-2">
       <span class="rank">02</span>
-      <span class="avatar" style="background-image:url('images/kendrick.jpeg')"></span>
+      <span class="avatar" style="background-image:url('images/kendrick.webp')"></span>
       <span class="artist-info">
         <h2 class="artist-name">Kendrick Lamar</h2>
         <span class="artist-genre">Hip-Hop</span>
@@ -314,11 +367,11 @@
     </button>
     <div class="row-body" id="body-2">
       <ol class="track-list">
-        <li><span class="t-num">1</span><span class="t-title">Barbed Wire</span><span class="t-time">4:25</span></li>
-        <li><span class="t-num">2</span><span class="t-title">Sing About Me, I'm Dying Of Thirst</span><span class="t-time">12:03</span></li>
-        <li><span class="t-num">3</span><span class="t-title">Cut You Off(To Grow Closer)</span><span class="t-time">6:04</span></li>
-        <li><span class="t-num">4</span><span class="t-title">Institutionalized</span><span class="t-time">4:31</span></li>
-        <li><span class="t-num">5</span><span class="t-title">Silent Hill</span><span class="t-time">3:40</span></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/7M2cKcvCnflzp9WcxGjlbm" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">1</span><span class="t-title">Barbed Wire</span><span class="t-time">4:25</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/3q2v8QaTnHLveAQzR6gvYm" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">2</span><span class="t-title">Sing About Me, I'm Dying Of Thirst</span><span class="t-time">12:03</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/3LkG1iJmtgmCsKof2QMme6" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">3</span><span class="t-title">Cut You Off (To Grow Closer)</span><span class="t-time">6:04</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/4oFtLSgHyZPNYDCcANhTnO" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">4</span><span class="t-title">Institutionalized</span><span class="t-time">4:31</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/1tX7st5DncYq0JYExNzLcG" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">5</span><span class="t-title">Silent Hill</span><span class="t-time">3:40</span></a></li>
       </ol>
     </div>
   </div>
@@ -327,7 +380,7 @@
     <span class="ghost-num">03</span>
     <button class="row-head" aria-expanded="false" aria-controls="body-3">
       <span class="rank">03</span>
-      <span class="avatar" style="background-image:url('images/steve.jpeg')"></span>
+      <span class="avatar" style="background-image:url('images/steve.webp')"></span>
       <span class="artist-info">
         <h2 class="artist-name">Steve Lacy</h2>
         <span class="artist-genre">R&amp;B</span>
@@ -335,11 +388,11 @@
     </button>
     <div class="row-body" id="body-3">
       <ol class="track-list">
-        <li><span class="t-num">1</span><span class="t-title">Dark Red</span><span class="t-time">2:53</span></li>
-        <li><span class="t-num">2</span><span class="t-title">C U Girl</span><span class="t-time">2:09</span></li>
-        <li><span class="t-num">3</span><span class="t-title">Helmet</span><span class="t-time">3:34</span></li>
-        <li><span class="t-num">4</span><span class="t-title">Lay Me Down</span><span class="t-time">3:03</span></li>
-        <li><span class="t-num">5</span><span class="t-title">Infrunami</span><span class="t-time">2:58</span></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/3EaJDYHA0KnX88JvDhL9oa" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">1</span><span class="t-title">Dark Red</span><span class="t-time">2:53</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/6FBzhcfgGacfXF3AmtfEaX" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">2</span><span class="t-title">C U Girl</span><span class="t-time">2:09</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/0DmkBOGgEWMbUJlL6VwwF2" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">3</span><span class="t-title">Helmet</span><span class="t-time">3:21</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/7a60lyI9Wy3eezBpGZ37Ni" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">4</span><span class="t-title">Lay Me Down</span><span class="t-time">3:03</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/0f8eRy9A0n6zXpKSHSCAEp" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">5</span><span class="t-title">Infrunami</span><span class="t-time">2:58</span></a></li>
       </ol>
     </div>
   </div>
@@ -348,7 +401,7 @@
     <span class="ghost-num">04</span>
     <button class="row-head" aria-expanded="false" aria-controls="body-4">
       <span class="rank">04</span>
-      <span class="avatar" style="background-image:url('images/pinkpanther.jpeg')"></span>
+      <span class="avatar" style="background-image:url('images/pinkpanther.webp')"></span>
       <span class="artist-info">
         <h2 class="artist-name">PinkPantheress</h2>
         <span class="artist-genre">Alternative Pop</span>
@@ -356,11 +409,11 @@
     </button>
     <div class="row-body" id="body-4">
       <ol class="track-list">
-        <li><span class="t-num">1</span><span class="t-title">Nineteen</span><span class="t-time">2:33</span></li>
-        <li><span class="t-num">2</span><span class="t-title">Pain</span><span class="t-time">1:38</span></li>
-        <li><span class="t-num">3</span><span class="t-title">Feelings</span><span class="t-time">2:40</span></li>
-        <li><span class="t-num">4</span><span class="t-title">Capable of love</span><span class="t-time">3:43</span></li>
-        <li><span class="t-num">5</span><span class="t-title">Blue</span><span class="t-time">3:01</span></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/5XmI1062gtk39XjFMRye0K" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">1</span><span class="t-title">Nineteen</span><span class="t-time">2:33</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/4S4QJfBGGrC8jRIjJHf1Ka" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">2</span><span class="t-title">Pain</span><span class="t-time">1:38</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/6MNSwUUjWSDUhuCZaTezAn" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">3</span><span class="t-title">Feelings</span><span class="t-time">2:40</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/52qxHBgcQGVV2JrMwPhYJl" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">4</span><span class="t-title">Capable of love</span><span class="t-time">3:43</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/0LsfA3w3zQh2fcN4XeHmSK" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">5</span><span class="t-title">Blue</span><span class="t-time">3:01</span></a></li>
       </ol>
     </div>
   </div>
@@ -369,7 +422,7 @@
     <span class="ghost-num">05</span>
     <button class="row-head" aria-expanded="false" aria-controls="body-5">
       <span class="rank">05</span>
-      <span class="avatar" style="background-image:url('images/mac.jpeg')"></span>
+      <span class="avatar" style="background-image:url('images/mac.webp')"></span>
       <span class="artist-info">
         <h2 class="artist-name">Mac Miller</h2>
         <span class="artist-genre">R&amp;B / soul</span>
@@ -377,25 +430,82 @@
     </button>
     <div class="row-body" id="body-5">
       <ol class="track-list">
-        <li><span class="t-num">1</span><span class="t-title">Objects in the Mirror</span><span class="t-time">4:19</span></li>
-        <li><span class="t-num">2</span><span class="t-title">Small World</span><span class="t-time">4:34</span></li>
-        <li><span class="t-num">3</span><span class="t-title">We</span><span class="t-time">5:19</span></li>
-        <li><span class="t-num">4</span><span class="t-title">Perfect Circle / God Speed</span><span class="t-time">7:55</span></li>
-        <li><span class="t-num">5</span><span class="t-title">Funeral</span><span class="t-time">3:43</span></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/4zlfuYV39hjCa5RbgdhVCr" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">1</span><span class="t-title">Objects in the Mirror</span><span class="t-time">4:19</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/4gT3mNJA8lnlkYFqGZ8IA2" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">2</span><span class="t-title">Small Worlds</span><span class="t-time">4:31</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/69vVAyUx1aawSlsYjF69Jb" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">3</span><span class="t-title">We (feat. CeeLo Green)</span><span class="t-time">5:19</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/00ZZFhw6jUToNmdYSgI2Pq" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">4</span><span class="t-title">Perfect Circle / God Speed</span><span class="t-time">7:55</span></a></li>
+        <li><a class="track-link" href="https://open.spotify.com/track/2CNaYt7KbFqUrATbZZPY21" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" title="Open in Spotify…"><span class="t-num">5</span><span class="t-title">Funeral</span><span class="t-time">3:43</span></a></li>
       </ol>
     </div>
   </div>
 
 </div>
 
-<div class="hint" id="hint">tap a row to expand</div>
 
+<dialog id="confirm-track" aria-labelledby="song" aria-describedby="performer">
+  <div class="choice">
+    <p id="performer"></p>
+    <h2 id="song"></h2>
+    <a id="launch">Open in Spotify app</a>
+    <a id="web" target="_blank" rel="noopener noreferrer">Open in browser ↗</a>
+    <button id="cancel" type="button" autofocus>Cancel</button>
+  </div>
+</dialog>
+<script src="gsap.min.js"></script>
 <script>
   const chart = document.getElementById('chart');
   const rows = Array.from(document.querySelectorAll('.row'));
-  const hint = document.getElementById('hint');
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let motion, entrance, layout, dialogTween;
+  function configureMotion(){
+    motion = window.gsap && !reduced.matches;
+    chart.classList.toggle('motion', Boolean(motion));
+    if (!motion && window.gsap) {
+      dialogTween?.progress(1);
+      entrance?.progress(1);
+      layout?.progress(1);
+      gsap.killTweensOf('.avatar, .ghost-num, .track-list li');
+      gsap.set('.avatar, .ghost-num, .track-list li', {clearProps:'transform,opacity'});
+    }
+  }
+  configureMotion();
+  reduced.addEventListener('change', configureMotion);
+  if (motion && !location.hash) {
+    entrance = gsap.from(rows, {opacity:0, y:10, duration:.36, stagger:.055,
+      ease:'power2.out', clearProps:'opacity,transform'});
+  }
+
+  function animateRows(before, active){
+    const after = rows.map(row => row.getBoundingClientRect().height);
+    layout = gsap.timeline({defaults:{duration:.48, ease:'power2.inOut'}});
+    rows.forEach((row,i) => {
+      const selected = row === active;
+      layout.fromTo(row, {flex:'0 0 auto', minHeight:0, height:before[i]},
+        {height:after[i], clearProps:'height,minHeight,flex,flexBasis,flexGrow,flexShrink'}, 0);
+      gsap.to(row.querySelector('.avatar'), {scale:selected ? 1.045 : 1,
+        duration:.38, overwrite:true, ease:'power2.out'});
+      gsap.to(row.querySelector('.ghost-num'), {x:selected ? -10 : 0,
+        duration:.46, overwrite:true, ease:'power2.out'});
+    });
+    if (active) {
+      gsap.fromTo(active.querySelectorAll('li'), {opacity:0, y:8},
+        {opacity:1, y:0, duration:.28, delay:.16, stagger:.045,
+         ease:'power2.out', overwrite:true, clearProps:'transform,opacity'});
+      layout.call(() => {
+        if (chart.scrollHeight > chart.clientHeight)
+          active.scrollIntoView({block:'nearest'});
+      });
+    }
+  }
 
   function toggleRow(targetRow, updateHash = true) {
+    entrance?.progress(1);
+    const before = rows.map(row => row.getBoundingClientRect().height);
+    if (layout?.isActive() || layout?.progress() < 1) {
+      layout.kill();
+      gsap.set(rows, {clearProps:'height,minHeight,flex,flexBasis,flexGrow,flexShrink'});
+    }
     const wasActive = targetRow.classList.contains('active');
 
     rows.forEach(r => {
@@ -405,6 +515,9 @@
 
     if (!wasActive) {
       targetRow.classList.add('active');
+      if (!motion && window.matchMedia('(max-height:760px)').matches) {
+        requestAnimationFrame(() => targetRow.scrollIntoView({ block:'nearest' }));
+      }
       targetRow.querySelector('.row-head').setAttribute('aria-expanded', 'true');
       chart.classList.add('has-active');
       if (updateHash) {
@@ -416,8 +529,7 @@
         history.replaceState(null, '', window.location.pathname);
       }
     }
-
-    hint.classList.add('gone');
+    if (motion) animateRows(before, wasActive ? null : targetRow);
   }
 
   rows.forEach(row => {
@@ -425,7 +537,61 @@
     head.addEventListener('click', () => toggleRow(row));
   });
 
+  const picker = document.getElementById('confirm-track');
+  const launch = picker.querySelector('#launch');
+  const web = picker.querySelector('#web');
+  chart.addEventListener('click', e => {
+    const link = e.target.closest('.track-link');
+    if (!link || !picker.showModal || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const row = link.closest('.row');
+    picker.style.setProperty('--accent', getComputedStyle(row).getPropertyValue('--accent'));
+    picker.querySelector('#performer').textContent = row.querySelector('.artist-name').textContent;
+    picker.querySelector('#song').textContent = link.querySelector('.t-title').textContent;
+    launch.href = 'spotify:track:' + link.pathname.split('/').pop();
+    web.href = link.href;
+    picker.showModal();
+    if (motion) {
+      dialogTween = gsap.fromTo(picker,
+        {opacity:0, y:12, '--shade':0},
+        {opacity:1, y:0, '--shade':1, duration:.26, ease:'power2.out',
+         clearProps:'opacity,transform,--shade'});
+    }
+  });
+
+  function dismissPicker(){
+    if (!picker.open || picker.dataset.closing) return;
+    if (!motion) return picker.close();
+    picker.dataset.closing = 'true';
+    dialogTween?.kill();
+    dialogTween = gsap.to(picker, {
+      opacity:0, y:8, '--shade':0, duration:.16, ease:'power1.in',
+      onComplete(){
+        picker.close();
+        delete picker.dataset.closing;
+        gsap.set(picker, {clearProps:'opacity,transform,--shade'});
+      }
+    });
+  }
+  picker.addEventListener('cancel', e => {
+    e.preventDefault();
+    dismissPicker();
+  });
+  picker.addEventListener('click', e => {
+    if (picker.dataset.closing) return e.preventDefault();
+    if (e.target === picker || e.target.closest('button,a')) dismissPicker();
+  });
+
   window.addEventListener('keydown', (e) => {
+    if (picker.open) return;
+    if (e.key === 'Escape') {
+      const active = chart.querySelector('.row.active');
+      if (active) {
+        toggleRow(active);
+        active.querySelector('.row-head').focus();
+      }
+      return;
+    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
 
     const activeIndex = rows.findIndex(r => r.classList.contains('active'));
